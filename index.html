@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A New Year letter for you</title>
+<style>
+  :root{--paper:#fff6f0;--rose:#ff6f96;--gold:#ffd166;--ink:#2a1f3d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;overflow-x:hidden;color:var(--paper);font:18px/1.6 Georgia,serif;text-align:center;
+    background:linear-gradient(-45deg,#1b1f4b,#4a2163,#8a2d5c,#1b1f4b);background-size:400% 400%;animation:sky 18s ease infinite}
+  @keyframes sky{50%{background-position:100% 50%}}
+  .page{display:none;min-height:100vh;max-width:560px;margin:auto;padding:48px 20px 90px;flex-direction:column;justify-content:center;align-items:center;gap:22px}
+  .page.on{display:flex;animation:enter .8s cubic-bezier(.2,.8,.2,1)}
+  @keyframes enter{from{opacity:0;transform:translateY(40px) scale(.95);filter:blur(8px)}}
+  h1,h2{line-height:1.25}
+  button{background:var(--rose);color:var(--ink);border:0;border-radius:40px;padding:13px 28px;font:inherit;cursor:pointer;transition:transform .25s}
+  button:hover{transform:scale(1.08)}
+  button:focus-visible{outline:3px solid var(--gold)}
+  .envelope{font-size:7rem;background:none;animation:beat 1.4s infinite}
+  @keyframes beat{20%{transform:scale(1.15)}40%{transform:scale(1)}}
+  #clock{font-size:2rem;color:var(--gold);font-variant-numeric:tabular-nums}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+  .card{height:170px;perspective:800px;background:none;padding:0;border-radius:12px}
+  .card div{position:relative;height:100%;transform-style:preserve-3d;transition:transform .7s}
+  .card.flip div{transform:rotateY(180deg)}
+  .card span{position:absolute;inset:0;display:grid;place-items:center;padding:12px;border-radius:12px;backface-visibility:hidden;background:var(--paper);color:var(--ink);font-size:.95rem}
+  .card span+span{background:var(--gold);transform:rotateY(180deg)}
+  #note{background:var(--paper);color:var(--ink);padding:30px;width:100%;min-height:140px;border-radius:6px}
+  #note.pop{animation:pop .6s}
+  @keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.06) rotate(2deg)}}
+  ol{width:100%;text-align:left;list-style-position:inside}
+  li{background:var(--paper);color:var(--ink);padding:10px 14px;margin-bottom:10px;border-radius:10px;animation:pop .6s backwards}
+  .many{max-height:50vh;overflow-y:auto}
+  .letter{background:var(--paper);color:var(--ink);text-align:left;width:100%;padding:30px 24px;border-radius:6px;box-shadow:0 12px 40px #0006}
+  .letter p{margin-bottom:16px;animation:write 1.2s backwards}
+  @keyframes write{from{opacity:0;transform:translateY(12px)}}
+  #seal{font-size:5rem;padding:10px 24px;background:none;border-radius:50%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform 2s,filter 2s}
+  #seal.holding{transform:scale(1.7);filter:drop-shadow(0 0 30px var(--rose))}
+  [hidden]{display:none!important}
+  #reveal{width:100%}
+  #heart{position:relative;width:280px;height:260px;margin:auto;animation:beat 1.4s 2.5s infinite}
+  #heart span{position:absolute;transform:translate(-50%,-50%);animation:fly 1s backwards}
+  @keyframes fly{from{left:50%;top:50%;opacity:0}}
+  #heart strong{position:absolute;inset:0;display:grid;place-items:center;padding:60px;font-size:1.4rem;color:var(--gold)}
+  #gallery{width:100%;display:grid;gap:16px}
+  #gallery img,#gallery video{width:100%;border-radius:12px;border:6px solid var(--paper);animation:pop .8s backwards}
+  #arena{position:relative;width:100%;height:320px;border:2px dashed var(--rose);border-radius:16px}
+  #target{position:absolute;left:45%;top:45%;font-size:3rem;background:none;padding:0;transition:left .3s,top .3s}
+  #no{transition:transform .2s}
+  .float{position:fixed;bottom:-40px;pointer-events:none;animation:rise linear forwards}
+  @keyframes rise{to{transform:translateY(-115vh) rotate(360deg);opacity:0}}
+  .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none}
+  nav{position:fixed;bottom:22px;left:0;right:0;display:flex;gap:10px;justify-content:center}
+  nav i{width:10px;height:10px;border-radius:9px;background:#fff5;transition:.4s}
+  nav i.on{width:30px;background:var(--gold)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="page on">
+  <h1 id="hello"></h1>
+  <button class="envelope next" aria-label="Open the letter">💌</button>
+  <p>Tap the letter to open it</p>
+</section>
+
+<section class="page">
+  <article class="letter" id="letter"></article>
+  <button class="next">I have more for you</button>
+</section>
+
+<section class="page">
+  <h2 id="typed"></h2>
+  <p id="clock"></p>
+  <p id="locked">🔒 You can only see what's inside this page when the countdown hits zero.Till then explore next.</p>
+  <div id="gallery"></div>
+  <button class="next">See our story</button>
+</section>
+
+<section class="page">
+  <h2>Tap each memory</h2>
+  <div class="cards" id="cards"></div>
+  <button class="next">Keep going</button>
+</section>
+
+<section class="page">
+  <h2>3 reasons why I love you</h2>
+  <ol class="few" id="few"></ol>
+  <button class="next">And the third?</button>
+</section>
+
+<section class="page">
+  <h2>You thought I only have 3 reasons?</h2>
+  <p>Here are 100. Scroll, my love.</p>
+  <ol class="many" id="many"></ol>
+  <button class="next">Play a game</button>
+</section>
+
+<section class="page">
+  <h2>Catch my heart 5 times</h2>
+  <p id="score">0 of 5</p>
+  <div id="arena"><button id="target" aria-label="Catch the heart">💖</button></div>
+</section>
+
+<section class="page">
+  <h2>Will you spend 2027 with me?</h2>
+  <button id="yes">Yes</button>
+  <button id="no">No</button>
+</section>
+
+<section class="page">
+  <h1>Best answer ever 🎆</h1>
+  <p id="ask">Press and hold the heart to seal our promise</p>
+  <button id="seal" aria-label="Hold to seal our promise">❤️</button>
+  <div id="reveal" hidden>
+    <div id="heart"></div>
+    <p id="final"></p>
+    <ul id="promises"></ul>
+  </div>
+  <button id="again">Read it again</button>
+</section>
+
+<nav id="dots"></nav>
+
+<script>
+// ========== EDIT ONLY THIS PART ==========
+const HER_NAME = "Love";
+const NEW_YEAR = "2027-01-01T00:00:00";
+const INTRO = "Before the year ends, I made you something.";
+const LETTER = [   // one line per paragraph
+  "My dearest " + HER_NAME + ",",
+  "The year is closing its last page, and every line I want to read again has you in it.",
+  "I don't know the exact moment I fell for you. It happened quietly, somewhere between your laughter and the way you look at me, until one day my heart simply knew where home was.",
+  "You are the thought I wake up to and the one I don't want to let go of at night. On noisy days you are my calm, and on dull days you are all the colour I need.",
+  "I write code for things to happen exactly as planned. Then you came along, the most beautiful thing I never planned, and I wouldn't change a single line.",
+  "If I could give you one gift, it would be to see yourself through my eyes for just a minute. You would never again wonder whether you are enough. You are everything.",
+  "When the clock strikes twelve, my wish will be simple: your hand in mine, this year, the next one, and all the ordinary Tuesdays in between.",
+  "I love you for who you are today, and I am ready to love everyone you are yet to become.",
+  "Yours, with every heartbeat ❤️"
+];
+const MEMORIES = [   // [front of card, back of card]
+  ["The day we met", "Write what you remember."],
+  ["Our first date", "What made you both laugh?"],
+  ["My favourite moment", "The one you replay."],
+  ["Our 2027", "A plan you want to share."]
+];
+const TWO = ["Your laugh fixes my bad days.", "You believe in me, even when I don't."];
+const HUNDRED = ["Your smile", "Your laugh", "Your eyes", "Your voice", "Your kindness", "Your patience", "Your honesty", "Your courage", "Your curiosity", "Your sense of humour", "How you listen", "How you care", "How you say my name", "How you laugh at my bad jokes", "How you get excited about small things", "How you calm me down", "How you cheer for me", "How you notice little details", "How you stay true to yourself", "How you make me try harder", "Your good morning messages", "Your goodnight messages", "Your silly faces", "Your happy dance", "Your warm hugs", "Your gentle heart", "Your big dreams", "Your stubborn side", "Your sleepy voice", "Your random questions", "You believe in me", "You forgive me", "You challenge me", "You inspire me", "You trust me", "You understand my silences", "You tell me the truth", "You make me laugh", "You make me feel at home", "You make bad days lighter", "You make good days better", "You remember what matters", "You put up with my coding talk", "You wait while I fix one more bug", "You share your food (sometimes)", "You let me be myself", "You choose us", "You are my best friend", "You are my safe place", "You are my favourite notification", "Our long talks", "Our comfortable quiet", "Our inside jokes", "Our little arguments that end in laughter", "Our plans for someday", "The way we make up", "The way we tease each other", "The memories we have made", "The ones still waiting", "The team we are", "The way you think", "The way you smile when shy", "The way you look at me", "The way you tell stories", "The way you pout", "The way you treat others", "The way you keep going", "The way you celebrate me", "The way you hold my attention", "The way you say you miss me", "You are thoughtful", "You are brave", "You are clever", "You are sweet", "You are playful", "You are caring", "You are genuine", "You are strong", "You are beautiful inside and out", "You are one of a kind", "I smile when your name appears", "I want to tell you everything first", "Time flies with you", "Ordinary walks feel special", "Even waiting is nicer with you", "You make me want to be better", "You make the future exciting", "With you I can relax", "You feel like my lucky bug-free day", "My heart still skips", "You are my today", "You are my tomorrow", "You are my 2027 plan", "I like who I am with you", "I would pick you again", "No one else is like you", "Loving you feels easy", "You are worth every effort", "The list could keep going", "You are you"];
+const FINAL = "Happy New Year. You are my favourite part of every year.";
+const PROMISES = [
+  "I promise to listen, even mid-debugging.",
+  "I promise more dates and more photos of us.",
+  "I promise to choose you, every day of 2027."
+];
+const MEDIA = [   // your file names, kept in the same folder as this page
+  "photo1.jpg",
+  "photo2.jpg",
+  "video1.mp4"
+];
+const SONG = "";   // e.g. "song.mp3" in the same folder
+// =========================================
+
+const $ = id => document.getElementById(id);
+const pages = [...document.querySelectorAll(".page")];
+const rand = n => Math.random() * n;
+let current = 0, typing, party;
+const music = SONG ? new Audio(SONG) : null;
+
+pages.forEach(() => $("dots").append(document.createElement("i")));
+
+function show(i) {
+  current = i;
+  pages.forEach((p, n) => p.classList.toggle("on", n === i));
+  [...$("dots").children].forEach((d, n) => d.classList.toggle("on", n === i));
+  scrollTo(0, 0);
+  if (i === 2) typeIntro();
+}
+document.querySelectorAll(".next").forEach(b => b.onclick = () => {
+  if (music) { music.loop = true; music.play().catch(() => {}); }
+  show(current + 1);
+});
+
+$("hello").textContent = HER_NAME + ", this is for you";
+$("final").textContent = FINAL;
+
+function typeIntro() {
+  clearInterval(typing);
+  let n = 0;
+  typing = setInterval(() => {
+    $("typed").textContent = INTRO.slice(0, ++n);
+    if (n >= INTRO.length) clearInterval(typing);
+  }, 60);
+}
+
+let unlocked = false;
+function unlock() {
+  unlocked = true;
+  $("locked").textContent = "🔓 Happy New Year! These are for you";
+  MEDIA.forEach((file, i) => {
+    const isVideo = /\.(mp4|webm|mov)$/i.test(file);
+    const el = document.createElement(isVideo ? "video" : "img");
+    el.src = file;
+    if (isVideo) {
+      el.controls = true;
+      el.playsInline = true;
+      el.onplay = () => music && music.pause();
+    } else {
+      el.alt = "A photo of us";
+    }
+    el.style.animationDelay = i * 0.3 + "s";
+    $("gallery").append(el);
+  });
+}
+
+function tick() {
+  const s = Math.floor((new Date(NEW_YEAR) - Date.now()) / 1000);
+  if (s <= 0 && !unlocked) unlock();
+  $("clock").textContent = s > 0
+    ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h ${Math.floor(s % 3600 / 60)}m ${s % 60}s`
+    : "It's our New Year!";
+}
+tick();
+setInterval(tick, 1000);
+
+MEMORIES.forEach(([front, back]) => {
+  const card = document.createElement("button");
+  card.className = "card";
+  const inner = document.createElement("div");
+  [front, back].forEach(text => {
+    const face = document.createElement("span");
+    face.textContent = text;
+    inner.append(face);
+  });
+  card.append(inner);
+  card.onclick = () => card.classList.toggle("flip");
+  $("cards").append(card);
+});
+
+LETTER.forEach((text, i) => {
+  const p = document.createElement("p");
+  p.textContent = text;
+  p.style.animationDelay = 0.4 + i * 0.9 + "s";
+  $("letter").append(p);
+});
+
+function fill(id, list) {
+  list.forEach((text, i) => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    li.style.animationDelay = Math.min(i, 12) * 0.25 + "s";
+    $(id).append(li);
+  });
+}
+fill("few", TWO);
+fill("many", HUNDRED);
+fill("promises", PROMISES);
+
+// Hearts fly out to draw one big heart around her name
+function drawHeart() {
+  $("heart").textContent = "";
+  for (let i = 0; i < 36; i++) {
+    const t = i / 36 * Math.PI * 2;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    const h = document.createElement("span");
+    h.textContent = "💗";
+    h.style.left = 50 + x * 2.9 + "%";
+    h.style.top = 44 - y * 2.7 + "%";
+    h.style.animationDelay = i * 0.04 + "s";
+    $("heart").append(h);
+  }
+  const name = document.createElement("strong");
+  name.textContent = HER_NAME;
+  $("heart").append(name);
+}
+
+let holding;
+function seal() {
+  $("seal").hidden = $("ask").hidden = true;
+  $("reveal").hidden = false;
+  drawHeart();
+  for (let i = 0; i < 8; i++) setTimeout(() => burst(rand(innerWidth), rand(innerHeight * 0.7), 45), i * 250);
+}
+function release() {
+  clearTimeout(holding);
+  $("seal").classList.remove("holding");
+}
+$("seal").onpointerdown = () => {
+  $("seal").classList.add("holding");
+  holding = setTimeout(seal, 2000);
+};
+$("seal").onpointerup = $("seal").onpointerleave = $("seal").onpointercancel = release;
+$("seal").onclick = e => { if (e.detail === 0) seal(); };   // keyboard users
+$("seal").oncontextmenu = e => e.preventDefault();
+
+let score = 0;
+$("target").onclick = e => {
+  burst(e.clientX, e.clientY, 20);
+  $("score").textContent = ++score + " of 5";
+  e.currentTarget.style.left = rand(80) + "%";
+  e.currentTarget.style.top = rand(75) + "%";
+  if (score === 5) setTimeout(() => show(7), 700);
+};
+
+// The "No" button dodges, and "Yes" grows
+let dodges = 0;
+const dodge = e => {
+  e.preventDefault();
+  dodges++;
+  $("no").style.transform = `translate(${rand(200) - 100}px, ${rand(160) - 40}px)`;
+  $("yes").style.padding = `${13 + dodges * 4}px ${28 + dodges * 8}px`;
+  $("no").textContent = ["Are you sure?", "Think again!", "Nice try 😜"][dodges % 3];
+};
+$("no").onpointerenter = $("no").onpointerdown = $("no").onclick = dodge;
+
+$("yes").onclick = () => {
+  show(8);
+  let count = 0;
+  party = setInterval(() => {
+    burst(rand(innerWidth), rand(innerHeight * 0.6), 40);
+    if (++count > 20) clearInterval(party);
+  }, 400);
+};
+
+$("again").onclick = () => {
+  clearInterval(party);
+  release();
+  $("seal").hidden = $("ask").hidden = false;
+  $("reveal").hidden = true;
+  score = dodges = 0;
+  $("score").textContent = "0 of 5";
+  $("yes").style.padding = $("no").style.transform = "";
+  $("no").textContent = "No";
+  show(0);
+};
+
+function burst(x, y, n) {
+  const color = ["#ff6f96", "#ffd166", "#8ee3ef", "#fff"][Math.floor(rand(4))];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("b");
+    s.className = "spark";
+    s.style.cssText = `left:${x}px;top:${y}px;background:${color}`;
+    document.body.append(s);
+    const a = rand(Math.PI * 2), d = 40 + rand(120);
+    s.animate([{ transform: "none", opacity: 1 },
+      { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 60}px)`, opacity: 0 }],
+      { duration: 1200, easing: "ease-out", fill: "forwards" }).onfinish = () => s.remove();
+  }
+}
+
+// Floating hearts, plus sparkles wherever she taps
+setInterval(() => {
+  const h = document.createElement("span");
+  h.className = "float";
+  h.textContent = ["💗", "✨", "🌸"][Math.floor(rand(3))];
+  h.style.left = rand(95) + "vw";
+  h.style.animationDuration = 6 + rand(6) + "s";
+  h.onanimationend = () => h.remove();
+  document.body.append(h);
+  setTimeout(() => h.remove(), 13000);
+}, 700);
+addEventListener("pointerdown", e => burst(e.clientX, e.clientY, 8));
+
+show(0);
+</script>
+</body>
+</html>
