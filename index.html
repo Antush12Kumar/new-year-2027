@@ -55,6 +55,26 @@
   .star.lit{filter:drop-shadow(0 0 14px var(--gold));animation:pop .6s}
   #whisper{font-size:1.3rem;font-style:italic;min-height:5rem}
   #ask2{animation:enter 1s}
+  .meter{position:relative;width:130px;height:280px;border:5px solid var(--paper);border-radius:70px;overflow:hidden;display:grid;place-items:center}
+  #fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(var(--gold),var(--rose));transition:height .6s cubic-bezier(.3,1.6,.5,1)}
+  #percent{position:relative;font-size:1.8rem;text-shadow:0 2px 6px #000a}
+  .meter.over{box-shadow:0 0 45px var(--rose);animation:shake .35s infinite}
+  @keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+  #mood{font-size:1.25rem;min-height:4.5rem}
+  .answers{display:grid;gap:12px;width:100%}
+  .answers button{background:var(--paper);animation:enter .5s backwards}
+  .answers button.right{background:var(--gold);animation:pop .6s}
+  .answers button.wrong{opacity:.45;text-decoration:line-through}
+  #question{font-size:1.35rem}
+  #reply{min-height:3.5rem;font-style:italic}
+  #clock{display:flex;gap:10px;justify-content:center}
+  #clock div{width:72px;padding:12px 0;border-radius:14px;background:#ffffff1f;border:1px solid #fff4}
+  #clock b{display:block;font-size:2rem;animation:drop .4s}
+  #clock small{display:block;color:var(--paper);font-size:.75rem}
+  @keyframes drop{from{opacity:0;transform:translateY(-12px)}}
+  #tease{min-height:3.5rem;font-style:italic}
+  #gift{font-size:5rem;background:none;animation:beat 1.4s infinite}
+  #gift.shake{animation:shake .25s 3}
   #arena{position:relative;width:100%;height:320px;border:2px dashed var(--rose);border-radius:16px}
   #target{position:absolute;left:45%;top:45%;font-size:3rem;background:none;padding:0;transition:left .3s,top .3s}
   #no{transition:transform .2s}
@@ -82,7 +102,9 @@
 
 <section class="page">
   <h2 id="typed"></h2>
-  <p id="clock"></p>
+  <div id="clock"></div>
+  <p id="tease" aria-live="polite">Something is waiting for you at midnight...</p>
+  <button id="gift" aria-label="Locked gift">🎁</button>
   <p id="locked">🔒 You can only see this when the new year arrives</p>
   <div id="gallery"></div>
   <button class="next">See our story</button>
@@ -108,24 +130,23 @@
 </section>
 
 <section class="page">
-  <h2>Match our love</h2>
-  <p id="score" aria-live="polite">Find all 6 pairs to unlock my question</p>
-  <div class="board" id="board"></div>
+  <h2>How well do you know us?</h2>
+  <p id="count"></p>
+  <p id="question"></p>
+  <div class="answers" id="answers"></div>
+  <p id="reply" aria-live="polite"></p>
 </section>
 
 <section class="page">
-  <h2>Light up our sky</h2>
-  <p id="whisper" aria-live="polite">Tap each star. I have something to whisper.</p>
-  <div class="stars" id="stars"></div>
-  <div id="ask2" hidden>
-    <h2>So, will you be my forever?</h2>
-    <button class="yes">Yes ❤️</button>
-    <button class="yes">Yes, obviously 🙈</button>
-  </div>
+  <h2>How much do I love you?</h2>
+  <div class="meter" id="meter"><div id="fill"></div><b id="percent">0%</b></div>
+  <p id="mood" aria-live="polite">Tap the button and find out.</p>
+  <button id="pump">Add more love 💗</button>
+  <button id="go" hidden>Come here, there's more</button>
 </section>
 
 <section class="page">
-  <h1>Best answer ever 🎆</h1>
+  <h1>I love you beyond measure 🎆</h1>
   <p id="ask">Press and hold the heart to seal our promise</p>
   <button id="seal" aria-label="Hold to seal our promise">❤️</button>
   <div id="reveal" hidden>
@@ -173,6 +194,7 @@ const MEDIA = [   // your file names, kept in the same folder as this page
   "photo2.jpg",
   "video1.mp4"
 ];
+const LOCKED = false;   // change to true before sending
 const SONG = "";   // e.g. "song.mp3" in the same folder
 // =========================================
 
@@ -208,10 +230,49 @@ function typeIntro() {
   }, 60);
 }
 
+const TEASES = ["Not yet, my impatient one 😜", "Peeking is not allowed!", "One tap won't speed up time.", "Fine... there may be pictures of a cute person inside."];
+const NOTES = ["Every second brings us closer to another year together.", "I'm probably thinking about you right now.", "Make a wish while you wait ✨"];
+let taps = 0, note = 0;
+$("gift").onclick = () => {
+  $("gift").classList.remove("shake");
+  void $("gift").offsetWidth;
+  $("gift").classList.add("shake");
+  $("tease").textContent = TEASES[taps++ % TEASES.length];
+};
+setInterval(() => {
+  if (!unlocked) $("tease").textContent = NOTES[note++ % NOTES.length];
+}, 6000);
+
+const shown = {};
+function drawClock(s) {
+  const parts = { days: s / 86400, hours: s % 86400 / 3600, mins: s % 3600 / 60, secs: s % 60 };
+  Object.entries(parts).forEach(([label, value]) => {
+    const n = String(Math.floor(value)).padStart(2, "0");
+    if (!shown[label]) {
+      const box = document.createElement("div"), small = document.createElement("small");
+      small.textContent = label;
+      shown[label] = document.createElement("b");
+      box.append(shown[label], small);
+      $("clock").append(box);
+    }
+    const el = shown[label];
+    if (el.textContent !== n) {
+      el.replaceWith(shown[label] = el.cloneNode());   // a fresh node replays the animation
+      shown[label].textContent = n;
+    }
+  });
+}
+
 let unlocked = false;
 function unlock() {
   unlocked = true;
-  $("locked").textContent = "🔓 Happy New Year! These are for you";
+  if (LOCKED) {
+    $("gift").hidden = $("clock").hidden = true;
+    $("tease").textContent = "It's our New Year! Happy 2027, my love ❤️";
+    $("locked").textContent = "🔓 Happy New Year! These are for you";
+  } else {
+    $("locked").textContent = "Preview mode: the gallery is open";
+  }
   MEDIA.forEach((file, i) => {
     const isVideo = /\.(mp4|webm|mov)$/i.test(file);
     const el = document.createElement(isVideo ? "video" : "img");
@@ -230,10 +291,8 @@ function unlock() {
 
 function tick() {
   const s = Math.floor((new Date(NEW_YEAR) - Date.now()) / 1000);
-  if (s <= 0 && !unlocked) unlock();
-  $("clock").textContent = s > 0
-    ? `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h ${Math.floor(s % 3600 / 60)}m ${s % 60}s`
-    : "It's our New Year!";
+  if ((!LOCKED || s <= 0) && !unlocked) unlock();
+  drawClock(Math.max(s, 0));
 }
 tick();
 setInterval(tick, 1000);
@@ -309,102 +368,100 @@ $("seal").onpointerup = $("seal").onpointerleave = $("seal").onpointercancel = r
 $("seal").onclick = e => { if (e.detail === 0) seal(); };   // keyboard users
 $("seal").oncontextmenu = e => e.preventDefault();
 
-const PAIRS = [["🌹","You are my favourite flower."],["💍","One day, forever."],["🍫","You are sweeter than this."],
-  ["🌙","I think of you every night."],["🧸","Come here for a hug."],["☕","Every morning with you, please."]];
-let picked = [], found = 0;
-
-function newGame() {
-  picked = [];
-  found = 0;
-  $("board").textContent = "";
-  $("score").textContent = "Find all 6 pairs to unlock my question";
-  [...PAIRS, ...PAIRS].sort(() => Math.random() - 0.5).forEach(([icon, line]) => {
-    const t = document.createElement("button");
-    t.className = "tile";
-    t.textContent = "💌";
-    t.setAttribute("aria-label", "Hidden card");
-    t.onclick = () => flip(t, icon, line);
-    $("board").append(t);
-  });
-}
-
-function flip(t, icon, line) {
-  if (picked.length === 2 || t.classList.contains("open") || t.classList.contains("done")) return;
-  t.classList.add("open");
-  t.textContent = icon;
-  t.setAttribute("aria-label", icon);
-  picked.push(t);
-  if (picked.length < 2) return;
-  const [one, two] = picked;
-  if (one.textContent === two.textContent) {
-    picked.forEach(c => {
-      c.classList.replace("open", "done");
-      const r = c.getBoundingClientRect();
-      burst(r.x + r.width / 2, r.y + r.height / 2, 20);
-    });
-    picked = [];
-    $("score").textContent = line;
-    if (++found === PAIRS.length) setTimeout(() => show(7), 1800);
-  } else {
-    setTimeout(() => {
-      picked.forEach(c => {
-        c.classList.remove("open");
-        c.textContent = "💌";
-        c.setAttribute("aria-label", "Hidden card");
-      });
-      picked = [];
-    }, 800);
-  }
-}
-newGame();
-
-const WHISPERS = [
-  "That little smile you're hiding right now? I love it.",
-  "I still get butterflies when your name lights up my phone.",
-  "If I were next to you, I'd be holding your hand.",
-  "You look beautiful, even when you insist you don't.",
-  "I'd fall for you all over again, on purpose."
+// [question, choices, position of the right choice (0 = first), sweet reply]
+const QUIZ = [
+  ["Who fell in love first?", ["Me", "You", "Both, at once"], 0, "Guilty. I never stood a chance."],
+  ["What do I love most about you?", ["Your smile", "Your food", "Everything"], 2, "Though the smile came close."],
+  ["Who says sorry first?", ["Me", "You", "The dog we don't have"], 0, "Because you matter more than winning."],
+  ["How much do I miss you?", ["A little", "A lot", "More than my Wi-Fi"], 2, "And that is serious."]
 ];
-let lit = 0;
+const OOPS = ["Hmm, try again, cutie 😜", "Are you sure you're my girlfriend?", "Wrong! You owe me a hug."];
+let step = 0, waiting;
 
-function newSky() {
-  lit = 0;
-  $("ask2").hidden = true;
-  $("whisper").textContent = "Tap each star. I have something to whisper.";
-  $("stars").textContent = "";
-  WHISPERS.forEach((line, i) => {
-    const star = document.createElement("button");
-    star.className = "star";
-    star.textContent = "⭐";
-    star.setAttribute("aria-label", "Star " + (i + 1));
-    star.onclick = () => {
-      $("whisper").textContent = line;
-      if (star.classList.contains("lit")) return;
-      star.classList.add("lit");
-      if (++lit === WHISPERS.length) $("ask2").hidden = false;
+function askQuestion() {
+  const [question, choices, right, sweet] = QUIZ[step];
+  let solved = false;
+  $("count").textContent = "Question " + (step + 1) + " of " + QUIZ.length;
+  $("question").textContent = question;
+  $("reply").textContent = "";
+  $("answers").textContent = "";
+  choices.forEach((choice, i) => {
+    const b = document.createElement("button");
+    b.textContent = choice;
+    b.style.animationDelay = i * 0.15 + "s";
+    b.onclick = () => {
+      if (solved) return;
+      if (i !== right) {
+        b.classList.add("wrong");
+        $("reply").textContent = OOPS[Math.floor(rand(OOPS.length))];
+        return;
+      }
+      solved = true;
+      b.classList.add("right");
+      $("reply").textContent = sweet;
+      const r = b.getBoundingClientRect();
+      burst(r.x + r.width / 2, r.y + r.height / 2, 30);
+      waiting = setTimeout(() => {
+        if (++step < QUIZ.length) askQuestion();
+        else show(7);
+      }, 2000);
     };
-    $("stars").append(star);
+    $("answers").append(b);
   });
 }
-newSky();
 
-document.querySelectorAll(".yes").forEach(b => b.onclick = () => {
-  show(8);
-  let count = 0;
-  clearInterval(party);
-  party = setInterval(() => {
-    burst(rand(innerWidth), rand(innerHeight * 0.6), 40);
-    if (++count > 20) clearInterval(party);
-  }, 400);
-});
+function newQuiz() {
+  clearTimeout(waiting);
+  step = 0;
+  askQuestion();
+}
+newQuiz();
+
+const LEVELS = [   // [reading, height of the fill, message]
+  ["25%", 25, "That's just for your smile."],
+  ["50%", 50, "Add your laugh..."],
+  ["75%", 75, "And the way you look at me..."],
+  ["100%", 100, "Full? Not even close."],
+  ["500%", 100, "Uh oh. The meter is getting shy."],
+  ["∞", 100, "It broke. There's no measuring how much I love you."]
+];
+let level = 0;
+
+function resetMeter() {
+  level = 0;
+  $("fill").style.height = "0";
+  $("percent").textContent = "0%";
+  $("mood").textContent = "Tap the button and find out.";
+  $("meter").classList.remove("over");
+  $("pump").hidden = false;
+  $("go").hidden = true;
+}
+
+$("pump").onclick = () => {
+  if (level >= LEVELS.length) return;
+  const [reading, height, message] = LEVELS[level++];
+  $("percent").textContent = reading;
+  $("fill").style.height = height + "%";
+  $("mood").textContent = message;
+  const r = $("meter").getBoundingClientRect();
+  burst(r.x + r.width / 2, r.y + r.height * (1 - height / 100), 10 + level * 8);
+  if (level > 4) $("meter").classList.add("over");
+  if (level === LEVELS.length) {
+    $("pump").hidden = true;
+    $("go").hidden = false;
+    for (let i = 0; i < 10; i++) setTimeout(() => burst(rand(innerWidth), rand(innerHeight), 35), i * 180);
+  }
+};
+
+$("go").onclick = () => show(8);
 
 $("again").onclick = () => {
   clearInterval(party);
   release();
   $("seal").hidden = $("ask").hidden = false;
   $("reveal").hidden = true;
-  newGame();
-  newSky();
+  newQuiz();
+  resetMeter();
   show(0);
 };
 
