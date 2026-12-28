@@ -45,6 +45,16 @@
   #heart strong{position:absolute;inset:0;display:grid;place-items:center;padding:60px;font-size:1.4rem;color:var(--gold)}
   #gallery{width:100%;display:grid;gap:16px}
   #gallery img,#gallery video{width:100%;border-radius:12px;border:6px solid var(--paper);animation:pop .8s backwards}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
+  .tile{height:90px;padding:0;border-radius:14px;font-size:2.4rem;background:var(--rose)}
+  .tile.open{background:var(--paper);animation:turn .4s}
+  .tile.done{background:var(--gold);animation:pop .6s}
+  @keyframes turn{from{transform:rotateY(90deg)}}
+  .stars{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:300px}
+  .star{font-size:3rem;background:none;padding:4px 10px;filter:grayscale(1) brightness(.6)}
+  .star.lit{filter:drop-shadow(0 0 14px var(--gold));animation:pop .6s}
+  #whisper{font-size:1.3rem;font-style:italic;min-height:5rem}
+  #ask2{animation:enter 1s}
   #arena{position:relative;width:100%;height:320px;border:2px dashed var(--rose);border-radius:16px}
   #target{position:absolute;left:45%;top:45%;font-size:3rem;background:none;padding:0;transition:left .3s,top .3s}
   #no{transition:transform .2s}
@@ -73,7 +83,7 @@
 <section class="page">
   <h2 id="typed"></h2>
   <p id="clock"></p>
-  <p id="locked">🔒 You can only see what's inside this page when the countdown hits zero.Till then explore next.</p>
+  <p id="locked">🔒 You can only see this when the new year arrives</p>
   <div id="gallery"></div>
   <button class="next">See our story</button>
 </section>
@@ -98,15 +108,20 @@
 </section>
 
 <section class="page">
-  <h2>Catch my heart 5 times</h2>
-  <p id="score">0 of 5</p>
-  <div id="arena"><button id="target" aria-label="Catch the heart">💖</button></div>
+  <h2>Match our love</h2>
+  <p id="score" aria-live="polite">Find all 6 pairs to unlock my question</p>
+  <div class="board" id="board"></div>
 </section>
 
 <section class="page">
-  <h2>Will you spend 2027 with me?</h2>
-  <button id="yes">Yes</button>
-  <button id="no">No</button>
+  <h2>Light up our sky</h2>
+  <p id="whisper" aria-live="polite">Tap each star. I have something to whisper.</p>
+  <div class="stars" id="stars"></div>
+  <div id="ask2" hidden>
+    <h2>So, will you be my forever?</h2>
+    <button class="yes">Yes ❤️</button>
+    <button class="yes">Yes, obviously 🙈</button>
+  </div>
 </section>
 
 <section class="page">
@@ -140,10 +155,10 @@ const LETTER = [   // one line per paragraph
   "Yours, with every heartbeat ❤️"
 ];
 const MEMORIES = [   // [front of card, back of card]
-  ["The day it started", "20th Nov."],
-  ["Our first handshake", "Made me blush a lot."],
-  ["My favourite moment", "When you call me 'Bachaa'."],
-  ["Our 2027", "I want to become your favourite distraction."]
+  ["The day we met", "Write what you remember."],
+  ["Our first date", "What made you both laugh?"],
+  ["My favourite moment", "The one you replay."],
+  ["Our 2027", "A plan you want to share."]
 ];
 const TWO = ["Your laugh fixes my bad days.", "You believe in me, even when I don't."];
 const HUNDRED = ["Your smile", "Your laugh", "Your eyes", "Your voice", "Your kindness", "Your patience", "Your honesty", "Your courage", "Your curiosity", "Your sense of humour", "How you listen", "How you care", "How you say my name", "How you laugh at my bad jokes", "How you get excited about small things", "How you calm me down", "How you cheer for me", "How you notice little details", "How you stay true to yourself", "How you make me try harder", "Your good morning messages", "Your goodnight messages", "Your silly faces", "Your happy dance", "Your warm hugs", "Your gentle heart", "Your big dreams", "Your stubborn side", "Your sleepy voice", "Your random questions", "You believe in me", "You forgive me", "You challenge me", "You inspire me", "You trust me", "You understand my silences", "You tell me the truth", "You make me laugh", "You make me feel at home", "You make bad days lighter", "You make good days better", "You remember what matters", "You put up with my coding talk", "You wait while I fix one more bug", "You share your food (sometimes)", "You let me be myself", "You choose us", "You are my best friend", "You are my safe place", "You are my favourite notification", "Our long talks", "Our comfortable quiet", "Our inside jokes", "Our little arguments that end in laughter", "Our plans for someday", "The way we make up", "The way we tease each other", "The memories we have made", "The ones still waiting", "The team we are", "The way you think", "The way you smile when shy", "The way you look at me", "The way you tell stories", "The way you pout", "The way you treat others", "The way you keep going", "The way you celebrate me", "The way you hold my attention", "The way you say you miss me", "You are thoughtful", "You are brave", "You are clever", "You are sweet", "You are playful", "You are caring", "You are genuine", "You are strong", "You are beautiful inside and out", "You are one of a kind", "I smile when your name appears", "I want to tell you everything first", "Time flies with you", "Ordinary walks feel special", "Even waiting is nicer with you", "You make me want to be better", "You make the future exciting", "With you I can relax", "You feel like my lucky bug-free day", "My heart still skips", "You are my today", "You are my tomorrow", "You are my 2027 plan", "I like who I am with you", "I would pick you again", "No one else is like you", "Loving you feels easy", "You are worth every effort", "The list could keep going", "You are you"];
@@ -294,44 +309,102 @@ $("seal").onpointerup = $("seal").onpointerleave = $("seal").onpointercancel = r
 $("seal").onclick = e => { if (e.detail === 0) seal(); };   // keyboard users
 $("seal").oncontextmenu = e => e.preventDefault();
 
-let score = 0;
-$("target").onclick = e => {
-  burst(e.clientX, e.clientY, 20);
-  $("score").textContent = ++score + " of 5";
-  e.currentTarget.style.left = rand(80) + "%";
-  e.currentTarget.style.top = rand(75) + "%";
-  if (score === 5) setTimeout(() => show(7), 700);
-};
+const PAIRS = [["🌹","You are my favourite flower."],["💍","One day, forever."],["🍫","You are sweeter than this."],
+  ["🌙","I think of you every night."],["🧸","Come here for a hug."],["☕","Every morning with you, please."]];
+let picked = [], found = 0;
 
-// The "No" button dodges, and "Yes" grows
-let dodges = 0;
-const dodge = e => {
-  e.preventDefault();
-  dodges++;
-  $("no").style.transform = `translate(${rand(200) - 100}px, ${rand(160) - 40}px)`;
-  $("yes").style.padding = `${13 + dodges * 4}px ${28 + dodges * 8}px`;
-  $("no").textContent = ["Are you sure?", "Think again!", "Nice try 😜"][dodges % 3];
-};
-$("no").onpointerenter = $("no").onpointerdown = $("no").onclick = dodge;
+function newGame() {
+  picked = [];
+  found = 0;
+  $("board").textContent = "";
+  $("score").textContent = "Find all 6 pairs to unlock my question";
+  [...PAIRS, ...PAIRS].sort(() => Math.random() - 0.5).forEach(([icon, line]) => {
+    const t = document.createElement("button");
+    t.className = "tile";
+    t.textContent = "💌";
+    t.setAttribute("aria-label", "Hidden card");
+    t.onclick = () => flip(t, icon, line);
+    $("board").append(t);
+  });
+}
 
-$("yes").onclick = () => {
+function flip(t, icon, line) {
+  if (picked.length === 2 || t.classList.contains("open") || t.classList.contains("done")) return;
+  t.classList.add("open");
+  t.textContent = icon;
+  t.setAttribute("aria-label", icon);
+  picked.push(t);
+  if (picked.length < 2) return;
+  const [one, two] = picked;
+  if (one.textContent === two.textContent) {
+    picked.forEach(c => {
+      c.classList.replace("open", "done");
+      const r = c.getBoundingClientRect();
+      burst(r.x + r.width / 2, r.y + r.height / 2, 20);
+    });
+    picked = [];
+    $("score").textContent = line;
+    if (++found === PAIRS.length) setTimeout(() => show(7), 1800);
+  } else {
+    setTimeout(() => {
+      picked.forEach(c => {
+        c.classList.remove("open");
+        c.textContent = "💌";
+        c.setAttribute("aria-label", "Hidden card");
+      });
+      picked = [];
+    }, 800);
+  }
+}
+newGame();
+
+const WHISPERS = [
+  "That little smile you're hiding right now? I love it.",
+  "I still get butterflies when your name lights up my phone.",
+  "If I were next to you, I'd be holding your hand.",
+  "You look beautiful, even when you insist you don't.",
+  "I'd fall for you all over again, on purpose."
+];
+let lit = 0;
+
+function newSky() {
+  lit = 0;
+  $("ask2").hidden = true;
+  $("whisper").textContent = "Tap each star. I have something to whisper.";
+  $("stars").textContent = "";
+  WHISPERS.forEach((line, i) => {
+    const star = document.createElement("button");
+    star.className = "star";
+    star.textContent = "⭐";
+    star.setAttribute("aria-label", "Star " + (i + 1));
+    star.onclick = () => {
+      $("whisper").textContent = line;
+      if (star.classList.contains("lit")) return;
+      star.classList.add("lit");
+      if (++lit === WHISPERS.length) $("ask2").hidden = false;
+    };
+    $("stars").append(star);
+  });
+}
+newSky();
+
+document.querySelectorAll(".yes").forEach(b => b.onclick = () => {
   show(8);
   let count = 0;
+  clearInterval(party);
   party = setInterval(() => {
     burst(rand(innerWidth), rand(innerHeight * 0.6), 40);
     if (++count > 20) clearInterval(party);
   }, 400);
-};
+});
 
 $("again").onclick = () => {
   clearInterval(party);
   release();
   $("seal").hidden = $("ask").hidden = false;
   $("reveal").hidden = true;
-  score = dodges = 0;
-  $("score").textContent = "0 of 5";
-  $("yes").style.padding = $("no").style.transform = "";
-  $("no").textContent = "No";
+  newGame();
+  newSky();
   show(0);
 };
 
