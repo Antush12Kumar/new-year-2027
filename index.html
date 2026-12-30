@@ -44,7 +44,18 @@
   @keyframes fly{from{left:50%;top:50%;opacity:0}}
   #heart strong{position:absolute;inset:0;display:grid;place-items:center;padding:60px;font-size:1.4rem;color:var(--gold)}
   #gallery{width:100%;display:grid;gap:16px}
-  #gallery img,#gallery video{width:100%;border-radius:12px;border:6px solid var(--paper);animation:pop .8s backwards}
+  #gallery{grid-template-columns:1fr 1fr}
+  .polaroid{background:var(--paper);color:var(--ink);padding:8px 8px 10px;border-radius:6px;box-shadow:0 8px 24px #0007;rotate:-3deg}
+  .polaroid:nth-child(even){rotate:3deg}
+  .polaroid img,.polaroid video{width:100%;aspect-ratio:1;object-fit:cover;display:block;pointer-events:none}
+  .polaroid small{display:block;margin-top:6px;font-style:italic}
+  #viewer{position:fixed;inset:0;z-index:10;background:#120a24f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;overflow:hidden}
+  #stage{max-width:100%}
+  #stage img,#stage video{max-width:100%;max-height:65vh;border:8px solid var(--paper);border-radius:10px;box-shadow:0 0 50px var(--rose)}
+  #stage img{animation:zoom 8s ease-in-out infinite alternate}
+  @keyframes zoom{to{scale:1.07}}
+  #viewer .controls{display:flex;gap:8px}
+  #viewer button{padding:10px 18px}
   .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
   .tile{height:90px;padding:0;border-radius:14px;font-size:2.4rem;background:var(--rose)}
   .tile.open{background:var(--paper);animation:turn .4s}
@@ -161,11 +172,11 @@
 
 <script>
 // ========== EDIT ONLY THIS PART ==========
-const HER_NAME = "Love";
+const HER_NAME = "Anchal";
 const NEW_YEAR = "2027-01-01T00:00:00";
 const INTRO = "Before the year ends, I made you something.";
 const LETTER = [   // one line per paragraph
-  "My dearest " + HER_NAME + ",",
+  "Dear " + HER_NAME + ",",
   "The year is closing its last page, and every line I want to read again has you in it.",
   "I don't know the exact moment I fell for you. It happened quietly, somewhere between your laughter and the way you look at me, until one day my heart simply knew where home was.",
   "You are the thought I wake up to and the one I don't want to let go of at night. On noisy days you are my calm, and on dull days you are all the colour I need.",
@@ -176,10 +187,10 @@ const LETTER = [   // one line per paragraph
   "Yours, with every heartbeat ❤️"
 ];
 const MEMORIES = [   // [front of card, back of card]
-  ["The day we met", "Write what you remember."],
-  ["Our first date", "What made you both laugh?"],
-  ["My favourite moment", "The one you replay."],
-  ["Our 2027", "A plan you want to share."]
+  ["The day it started", "20th November"],
+  ["Our first date", "Still pending, but very soon."],
+  ["My favourite moment", "When you come in suit."],
+  ["Our 2027", "I want to be your favourite distraction."]
 ];
 const TWO = ["Your laugh fixes my bad days.", "You believe in me, even when I don't."];
 const HUNDRED = ["Your smile", "Your laugh", "Your eyes", "Your voice", "Your kindness", "Your patience", "Your honesty", "Your courage", "Your curiosity", "Your sense of humour", "How you listen", "How you care", "How you say my name", "How you laugh at my bad jokes", "How you get excited about small things", "How you calm me down", "How you cheer for me", "How you notice little details", "How you stay true to yourself", "How you make me try harder", "Your good morning messages", "Your goodnight messages", "Your silly faces", "Your happy dance", "Your warm hugs", "Your gentle heart", "Your big dreams", "Your stubborn side", "Your sleepy voice", "Your random questions", "You believe in me", "You forgive me", "You challenge me", "You inspire me", "You trust me", "You understand my silences", "You tell me the truth", "You make me laugh", "You make me feel at home", "You make bad days lighter", "You make good days better", "You remember what matters", "You put up with my coding talk", "You wait while I fix one more bug", "You share your food (sometimes)", "You let me be myself", "You choose us", "You are my best friend", "You are my safe place", "You are my favourite notification", "Our long talks", "Our comfortable quiet", "Our inside jokes", "Our little arguments that end in laughter", "Our plans for someday", "The way we make up", "The way we tease each other", "The memories we have made", "The ones still waiting", "The team we are", "The way you think", "The way you smile when shy", "The way you look at me", "The way you tell stories", "The way you pout", "The way you treat others", "The way you keep going", "The way you celebrate me", "The way you hold my attention", "The way you say you miss me", "You are thoughtful", "You are brave", "You are clever", "You are sweet", "You are playful", "You are caring", "You are genuine", "You are strong", "You are beautiful inside and out", "You are one of a kind", "I smile when your name appears", "I want to tell you everything first", "Time flies with you", "Ordinary walks feel special", "Even waiting is nicer with you", "You make me want to be better", "You make the future exciting", "With you I can relax", "You feel like my lucky bug-free day", "My heart still skips", "You are my today", "You are my tomorrow", "You are my 2027 plan", "I like who I am with you", "I would pick you again", "No one else is like you", "Loving you feels easy", "You are worth every effort", "The list could keep going", "You are you"];
@@ -190,9 +201,14 @@ const PROMISES = [
   "I promise to choose you, every day of 2027."
 ];
 const MEDIA = [   // your file names, kept in the same folder as this page
-  "1000003209.jpg",
-  "1000003209.jpg",
-  "video1.mp4"
+  "IMG_20261216_070613_030.jpg",
+  "IMG_20261214_104632_774.jpg",
+  "IMG_20261214_104635_993.jpg",
+  "IMG_20261129_131411_407.jpg",
+  "IMG_20261229_122446_260.jpg",
+  "IMG_20261229_122452_320.jpg",
+  "Snapchat-1289270974.mp4",
+  "Snapchat-1913107045.mp4",
 ];
 const LOCKED = false;   // change to true before sending
 const SONG = "";   // e.g. "song.mp3" in the same folder
@@ -211,7 +227,7 @@ function show(i) {
   pages.forEach((p, n) => p.classList.toggle("on", n === i));
   [...$("dots").children].forEach((d, n) => d.classList.toggle("on", n === i));
   scrollTo(0, 0);
-  if (i === 2) typeIntro();
+  if (i === 2) { typeIntro(); reveal(); }
 }
 document.querySelectorAll(".next").forEach(b => b.onclick = () => {
   if (music) { music.loop = true; music.play().catch(() => {}); }
@@ -273,21 +289,110 @@ function unlock() {
   } else {
     $("locked").textContent = "Preview mode: the gallery is open";
   }
-  MEDIA.forEach((file, i) => {
-    const isVideo = /\.(mp4|webm|mov)$/i.test(file);
-    const el = document.createElement(isVideo ? "video" : "img");
-    el.src = file;
-    if (isVideo) {
-      el.controls = true;
-      el.playsInline = true;
-      el.onplay = () => music && music.pause();
-    } else {
-      el.alt = "A photo of you";
-    }
-    el.style.animationDelay = i * 0.3 + "s";
-    $("gallery").append(el);
+  MEDIA.forEach((item, i) => {
+    const [file, caption = CAPTIONS[i % CAPTIONS.length]] = [].concat(item);
+    const card = document.createElement("button");
+    card.className = "polaroid";
+    const el = makeMedia(file);
+    const text = document.createElement("small");
+    text.textContent = caption;
+    card.append(el, text);
+    card.onclick = () => openViewer(i);
+    $("gallery").append(card);
   });
+  reveal();
 }
+
+const CAPTIONS = ["My favourite face", "I still smile at this", "You, being magical", "Soo cute", "I'd relive this day", "So beautiful"];
+// 12 different entrances
+const EFFECTS = [
+  { transform: "translateX(-120%) rotate(-30deg)" }, { transform: "translateX(120%) rotate(30deg)" },
+  { transform: "translateY(-100vh)" }, { transform: "translateY(100vh)" },
+  { transform: "scale(0)" }, { transform: "scale(2.5)" },
+  { transform: "rotate(360deg) scale(.1)" }, { transform: "perspective(600px) rotateY(120deg)" },
+  { transform: "perspective(600px) rotateX(-120deg)" }, { transform: "skewX(40deg) translateX(60%)" },
+  { filter: "blur(30px) brightness(3)" }, { clipPath: "circle(0% at 50% 50%)", transform: "none" }
+];
+function enterWith(el, i, delay = 0) {
+  const from = { opacity: 0, ...EFFECTS[i % EFFECTS.length] };
+  const to = { opacity: 1, transform: "none", filter: "none" };
+  if (from.clipPath) to.clipPath = "circle(100% at 50% 50%)";
+  el.animate([from, to], { duration: 1000, delay, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" });
+}
+function reveal() {
+  [...$("gallery").children].forEach((card, i) => enterWith(card, i, i * 250));
+}
+
+function makeMedia(file) {
+  const isVideo = /\.(mp4|webm|mov)$/i.test(file);
+  const el = document.createElement(isVideo ? "video" : "img");
+  el.src = isVideo ? file + "#t=0.1" : file;
+  if (isVideo) {
+    el.playsInline = true;
+    el.preload = "metadata";
+  } else {
+    el.alt = "A photo of you";
+  }
+  return el;
+}
+
+// Full-screen viewer with swipe and slideshow
+let viewer, at = 0, auto;
+function openViewer(i) {
+  viewer = document.createElement("div");
+  viewer.id = "viewer";
+  viewer.innerHTML = '<div id="stage"></div><p id="caption"></p><div class="controls"><button id="prev" aria-label="Previous">◀</button><button id="play">Play</button><button id="next" aria-label="Next">▶</button><button id="close" aria-label="Close">✕</button></div>';
+  document.body.append(viewer);
+  $("prev").onclick = () => turn(at - 1);
+  $("next").onclick = () => turn(at + 1);
+  $("close").onclick = closeViewer;
+  $("play").onclick = () => {
+    if (auto) return stopAuto();
+    $("play").textContent = "Pause";
+    auto = setInterval(() => {
+      const v = $("stage").querySelector("video");
+      if (!v || v.ended) turn(at + 1);
+    }, 4000);
+  };
+  let startX = 0;
+  viewer.ontouchstart = e => startX = e.touches[0].clientX;
+  viewer.ontouchend = e => {
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50) turn(at + (dx < 0 ? 1 : -1));
+  };
+  turn(i);
+}
+function turn(i) {
+  at = (i + MEDIA.length) % MEDIA.length;
+  const [file, caption = CAPTIONS[at % CAPTIONS.length]] = [].concat(MEDIA[at]);
+  const el = makeMedia(file);
+  if (el.tagName === "VIDEO") {
+    el.controls = true;
+    el.autoplay = true;
+    el.onplay = () => music && music.pause();
+  }
+  $("stage").replaceChildren(el);
+  $("caption").textContent = caption;
+  enterWith($("stage"), at);
+  enterWith($("caption"), 3, 400);
+  for (let n = 0; n < 4; n++) burst(rand(innerWidth), rand(innerHeight), 14);
+}
+function stopAuto() {
+  clearInterval(auto);
+  auto = null;
+  if ($("play")) $("play").textContent = "Play";
+}
+function closeViewer() {
+  stopAuto();
+  viewer.remove();
+  if (music) music.play().catch(() => {});
+}
+addEventListener("keydown", e => {
+  if (!$("viewer")) return;
+  if (e.key === "Escape") closeViewer();
+  if (e.key === "ArrowLeft") turn(at - 1);
+  if (e.key === "ArrowRight") turn(at + 1);
+});
 
 function tick() {
   const s = Math.floor((new Date(NEW_YEAR) - Date.now()) / 1000);
@@ -371,9 +476,10 @@ $("seal").oncontextmenu = e => e.preventDefault();
 // [question, choices, position of the right choice (0 = first), sweet reply]
 const QUIZ = [
   ["Who fell in love first?", ["Me", "You", "Both, at once"], 0, "Guilty. I never stood a chance."],
-  ["What do I love most about you?", ["Your smile", "Your food", "Everything"], 2, "Though the smile came close."],
-  ["Who says sorry first?", ["Me", "You", "The dog we don't have"], 0, "Because you matter more than winning."],
-  ["How much do I miss you?", ["A little", "A lot", "More than my Wi-Fi"], 2, "And that is serious."]
+  ["What do you love most about me?", ["My smile", "My food", "Everything"], 2, "Though the smile came close."],
+  ["Who says sorry first?", ["Me", "You", "The dog we don't have"], 1, "Because you matter more than winning."],
+  ["How much do you miss me?", ["A little", "A lot", "More than my Wi-Fi"], 2, "And that is serious."],
+  ["Which side of me did you met first?", ["Shy", "Confident", "Romantic"], 0, "Yes, i'm shy😜."],
 ];
 const OOPS = ["Hmm, try again, cutie 😜", "Are you sure you're my girlfriend?", "Wrong! You owe me a hug."];
 let step = 0, waiting;
